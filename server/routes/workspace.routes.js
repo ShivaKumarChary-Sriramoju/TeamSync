@@ -3,9 +3,9 @@ import { protect } from '../middleware/auth.middleware.js';
 import { requireWorkspaceRole } from '../middleware/rbac.middleware.js';
 import { listWorkspaces, createWorkspace, getWorkspace, deleteWorkspace } from '../controllers/workspace.controller.js';
 import { inviteMember, updateRole, removeMember } from '../controllers/workspace-members.controller.js';
-
 import { listBoards, createBoard, deleteBoard } from '../controllers/board.controller.js';
-import { listTasks, createTask, moveTask, editTask } from '../controllers/task.controller.js';
+import { listTasks, createTask, moveTask, editTask, deleteTask } from '../controllers/task.controller.js';
+import { listComments, addComment } from '../controllers/comment.controller.js';
 
 const router = express.Router();
 router.use(protect);
@@ -28,5 +28,9 @@ router.get('/:id/boards/:boardId/tasks', requireWorkspaceRole(['admin', 'manager
 router.post('/:id/boards/:boardId/tasks', requireWorkspaceRole(['admin', 'manager']), createTask);
 router.patch('/:id/boards/:boardId/tasks/:taskId/move', requireWorkspaceRole(['admin', 'manager', 'member']), moveTask);
 router.patch('/:id/boards/:boardId/tasks/:taskId', requireWorkspaceRole(['admin', 'manager', 'member']), editTask);
+router.delete('/:id/boards/:boardId/tasks/:taskId', requireWorkspaceRole(['admin', 'manager']), deleteTask);
+
+router.get('/:id/boards/:boardId/tasks/:taskId/comments', requireWorkspaceRole(['admin', 'manager', 'member']), listComments);
+router.post('/:id/boards/:boardId/tasks/:taskId/comments', requireWorkspaceRole(['admin', 'manager', 'member']), addComment);
 
 export default router;

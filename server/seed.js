@@ -3,8 +3,9 @@ import User from './models/User.js';
 import Workspace from './models/Workspace.js';
 import Board from './models/Board.js';
 import Task from './models/Task.js';
+import Comment from './models/Comment.js';
 import dotenv from 'dotenv';
-dotenv.config();
+dotenv.config({ quiet: true });
 
 async function seed() {
   await mongoose.connect(process.env.MONGODB_URI);
@@ -12,13 +13,15 @@ async function seed() {
   await Workspace.deleteMany({});
   await Board.deleteMany({});
   await Task.deleteMany({});
+  await Comment.deleteMany({});
 
   const shiva = await User.create({ name: 'Shiva', email: 'shiva@example.com', passwordHash: 'Demo@1234' });
   const ravi = await User.create({ name: 'Ravi', email: 'ravi@example.com', passwordHash: 'Demo@1234' });
   const sai = await User.create({ name: 'Sai', email: 'sai@example.com', passwordHash: 'Demo@1234' });
 
   const ws = await Workspace.create({
-    name: 'College Project', ownerId: shiva._id,
+    name: 'College Project',
+    ownerId: shiva._id,
     members: [
       { userId: shiva._id, role: 'admin' },
       { userId: ravi._id, role: 'manager' },
@@ -33,16 +36,33 @@ async function seed() {
   ];
   const board = await Board.create({ workspaceId: ws._id, title: 'Main Board', columns });
 
-  for (let i = 0; i < 12; i++) {
-    await Task.create({
-      boardId: board._id, columnId: ['todo', 'inprogress', 'done'][i % 3],
-      title: `Task ${i+1}`, description: 'Description',
-      assigneeId: [shiva._id, ravi._id, sai._id][i % 3],
-      priority: ['low', 'medium', 'high'][i % 3], order: i
-    });
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+
+  const tasksData = [
+    { title: 'Fix login redirect bug', columnId: 'todo', priority: 'high', assigneeId: shiva._id, dueDate: new Date(now + 2 * day), order: 0, description: 'Redirect user to previous page after successful login.' },
+    { title: 'Design board columns', columnId: 'todo', priority: 'medium', assigneeId: ravi._id, dueDate: new Date(now + 4 * day), order: 1, description: 'Finalize column widths and card padding for Kanban layout.' },
+    { title: 'Write API tests', columnId: 'inprogress', priority: 'high', assigneeId: sai._id, dueDate: new Date(now - 1 * day), order: 0, description: 'Cover workspace permissions and task move operations.' },
+    { title: 'Set up CI pipeline', columnId: 'inprogress', priority: 'medium', assigneeId: shiva._id, dueDate: new Date(now + 1 * day), order: 1, description: 'Configure GitHub Actions for automated linting and test runs.' },
+    { title: 'Add role badges', columnId: 'done', priority: 'low', assigneeId: ravi._id, dueDate: new Date(now - 3 * day), order: 0, description: 'Display Admin, Manager, and Member tags on user avatars.' },
+    { title: 'Implement task comments', columnId: 'todo', priority: 'medium', assigneeId: sai._id, dueDate: new Date(now + 5 * day), order: 2, description: 'Allow members to leave comments inside the task details drawer.' },
+    { title: 'Configure cookie security', columnId: 'done', priority: 'high', assigneeId: shiva._id, dueDate: new Date(now - 2 * day), order: 1, description: 'Ensure sameSite: none and secure: true in production.' }
+  ];
+
+  const createdTasks = [];
+  for (const t of tasksData) {
+    const task = await Task.create({ ...t, boardId: board._id });
+    createdTasks.push(task);
   }
 
-  console.log('Seed complete!');
+  await Comment.create({
+    taskId: createdTasks[0]._id,
+    workspaceId: ws._id,
+    userId: ravi._id,
+    text: 'Reproduced on Chrome v120. Investigating session cookie timing.'
+  });
+
+  process.stdout.write('Seed complete!\n');
   process.exit();
 }
 seed();

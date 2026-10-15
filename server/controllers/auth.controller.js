@@ -7,9 +7,15 @@ const genTokens = (id) => ({
   refreshToken: jwt.sign({ id }, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' })
 });
 
-const setCookie = (res, token) => res.cookie('refreshToken', token, {
-  httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', maxAge: 604800000
-});
+const isProd = process.env.NODE_ENV === 'production';
+const cookieOptions = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: isProd ? 'none' : 'lax',
+  maxAge: 604800000,
+};
+
+const setCookie = (res, token) => res.cookie('refreshToken', token, cookieOptions);
 
 const handleErr = (res, err) => {
   if (err.name === 'ZodError') return res.status(400).json({ message: err.errors[0].message });
@@ -51,6 +57,11 @@ export const refresh = async (req, res) => {
 };
 
 export const logout = (req, res) => {
-  res.cookie('refreshToken', '', { httpOnly: true, expires: new Date(0) });
+  res.cookie('refreshToken', '', {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    expires: new Date(0),
+  });
   res.json({ message: 'Logged out successfully' });
 };

@@ -10,10 +10,10 @@ import jwt from 'jsonwebtoken';
 const getToken = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '15m' });
 
 describe('Board & Task Tests', () => {
-  let shiva, ravi, sai, ws, shivaToken, raviToken, saiToken, board, taskSai, taskRavi;
+  let shiva, ravi, sai, ws, _shivaToken, raviToken, saiToken, board, taskSai, taskRavi;
 
   beforeAll(async () => {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/teamsync_test');
     await User.deleteMany({});
     await Workspace.deleteMany({});
     await Board.deleteMany({});
@@ -23,7 +23,7 @@ describe('Board & Task Tests', () => {
     ravi = await User.create({ name: 'Ravi', email: 'ravi@e.com', passwordHash: 'pwd' });
     sai = await User.create({ name: 'Sai', email: 'sai@e.com', passwordHash: 'pwd' });
     
-    shivaToken = getToken(shiva._id);
+    _shivaToken = getToken(shiva._id);
     raviToken = getToken(ravi._id);
     saiToken = getToken(sai._id);
     

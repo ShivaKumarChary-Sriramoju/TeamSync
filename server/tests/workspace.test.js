@@ -11,7 +11,7 @@ describe('Workspace RBAC Tests', () => {
   let shiva, ravi, sai, outsider, workspace, shivaToken, raviToken, saiToken, outsiderToken;
 
   beforeAll(async () => {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/teamsync_test');
     await User.deleteMany({});
     await Workspace.deleteMany({});
     
@@ -71,5 +71,11 @@ describe('Workspace RBAC Tests', () => {
     
     const patch = await request(app).patch(`/api/workspaces/${workspace._id}/members/${outsider._id}`).set('Authorization', `Bearer ${shivaToken}`).send({ role: 'manager' });
     expect(patch.statusCode).toBe(200);
+  });
+
+  it('Health route returns ok', async () => {
+    const res = await request(app).get('/health');
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ status: 'ok' });
   });
 });
