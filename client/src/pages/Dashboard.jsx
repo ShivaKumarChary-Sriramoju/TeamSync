@@ -12,7 +12,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-4">
           <span className="text-sm font-medium">{user?.name || 'User'}</span>
           <button onClick={logout} className="btn-secondary flex items-center gap-2">
-            <LogOut size={16} /> Logout
+            <LogOut size={16} strokeWidth={1.5} /> Logout
           </button>
         </div>
       </header>

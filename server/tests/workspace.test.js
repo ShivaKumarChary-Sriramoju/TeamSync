@@ -78,4 +78,15 @@ describe('Workspace RBAC Tests', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
   });
+
+  it('Workspaces list returns only workspaces where user is a member', async () => {
+    const otherWs = await Workspace.create({
+      name: 'Private WS', ownerId: outsider._id, members: [{ userId: outsider._id, role: 'admin' }]
+    });
+    const res = await request(app).get('/api/workspaces').set('Authorization', `Bearer ${saiToken}`);
+    expect(res.statusCode).toBe(200);
+    const ids = res.body.map((w) => w._id);
+    expect(ids).toContain(workspace._id.toString());
+    expect(ids).not.toContain(otherWs._id.toString());
+  });
 });

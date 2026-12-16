@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:6
+        ports:
+          - 27017:27017
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Client Dependencies
+        run: |
+          cd client
+          npm ci
+
+      - name: Lint Client
+        run: |
+          cd client
+          npm run lint
+
+      - name: Build Client
+        run: |
+          cd client
+          npm run build
+
+      - name: Install Server Dependencies
+        run: |
+          cd server
+          npm ci
+
+      - name: Lint Server
+        run: |
+          cd server
+          npm run lint
+
+      - name: Run Server Tests
+        env:
+          PORT: 5000
+          MONGODB_URI: mongodb://127.0.0.1:27017/teamsync_ci
+          MONGODB_URI_TEST: mongodb://127.0.0.1:27017/teamsync_ci
+          JWT_SECRET: ci_test_jwt_secret_key_12345
+          JWT_REFRESH_SECRET: ci_test_jwt_refresh_secret_key_12345
+          CLIENT_URL: http://localhost:5173
+        run: |
+          cd server
+          npm test

@@ -24,19 +24,49 @@
   body {
     @apply bg-background text-text-main font-sans antialiased;
   }
+
+  button,
+  a,
+  select,
+  label[for],
+  [role="button"],
+  .card-clickable {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  input,
+  select,
+  textarea {
+    @apply transition-all duration-150 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20;
+  }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-accent text-white px-4 py-2 rounded-button font-medium transition-colors hover:bg-accent-hover active:scale-[0.98];
+    @apply bg-accent text-white px-4 py-2 rounded-button font-medium cursor-pointer transition-all duration-150 hover:bg-accent-hover motion-safe:hover:-translate-y-px active:translate-y-0 motion-safe:active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-accent/30 focus:ring-offset-1;
   }
   .btn-secondary {
-    @apply border border-border bg-white text-text-main px-4 py-2 rounded-button font-medium transition-colors hover:bg-soft-bg active:scale-[0.98];
+    @apply border border-border bg-white text-text-main px-4 py-2 rounded-button font-medium cursor-pointer transition-all duration-150 hover:border-accent hover:bg-soft-bg motion-safe:active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-accent/30;
+  }
+  .btn-secondary-danger {
+    @apply border border-border bg-white text-danger px-3 py-1 rounded-button font-medium cursor-pointer transition-all duration-150 hover:border-danger hover:bg-danger hover:text-white motion-safe:active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-danger/30;
   }
   .input-field {
-    @apply border border-border rounded-input px-3 py-2 bg-white text-text-main focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all placeholder:text-text-muted;
+    @apply border border-border rounded-input px-3 py-2 bg-white text-text-main focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all duration-150 placeholder:text-text-muted;
   }
   .card {
     @apply bg-white border border-border rounded-card p-4 shadow-sm;
+  }
+  .workspace-card {
+    @apply bg-white border border-border rounded-card p-4 shadow-sm block cursor-pointer transition-all duration-150 hover:border-accent hover:shadow-md motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.99];
+  }
+  .task-card {
+    @apply p-3 bg-soft-bg border border-border rounded-card text-sm space-y-2 transition-all duration-150 hover:border-text-muted/40 hover:shadow-sm motion-safe:hover:-translate-y-0.5;
   }
 }

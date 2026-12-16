@@ -1,49 +1,66 @@
 import { create } from 'zustand';
-import api, { setAuthToken } from '../services/api';
+import api, { setAuthToken, setOnAuthFailure } from '../services/api';
+import { connectSocket, disconnectSocket } from '../services/socket';
 
-const useAuthStore = create((set) => ({
-  user: null,
-  isAuthenticated: false,
-  isLoading: true,
+const useAuthStore = create((set) => {
+  setOnAuthFailure((message) => {
+    disconnectSocket();
+    set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, sessionMessage: message });
+  });
 
-  login: async (email, password) => {
-    const response = await api.post('/auth/login', { email, password });
-    const { accessToken, ...userData } = response.data;
-    setAuthToken(accessToken);
-    set({ user: userData, isAuthenticated: true, isLoading: false });
-    return userData;
-  },
+  return {
+    user: null,
+    accessToken: null,
+    isAuthenticated: false,
+    isLoading: true,
+    sessionMessage: null,
 
-  register: async (name, email, password) => {
-    const response = await api.post('/auth/register', { name, email, password });
-    const { accessToken, ...userData } = response.data;
-    setAuthToken(accessToken);
-    set({ user: userData, isAuthenticated: true, isLoading: false });
-    return userData;
-  },
+    clearSessionMessage: () => set({ sessionMessage: null }),
 
-  logout: async () => {
-    await api.post('/auth/logout');
-    setAuthToken(null);
-    set({ user: null, isAuthenticated: false, isLoading: false });
-  },
-
-  checkAuth: async () => {
-    try {
-      const response = await api.post('/auth/refresh');
-      const { accessToken } = response.data;
+    login: async (email, password) => {
+      const response = await api.post('/auth/login', { email, password });
+      const { accessToken, ...userData } = response.data;
       setAuthToken(accessToken);
-      // Ideally we should also fetch user profile if it's not in the token
-      // For now, we will decode it from token or just set authenticated
-      // A better approach is to return user data from refresh endpoint.
-      // Let's assume refresh returns only access token for now and we decode it.
-      const payload = JSON.parse(atob(accessToken.split('.')[1]));
-      set({ user: { _id: payload.id }, isAuthenticated: true, isLoading: false });
-    } catch (error) {
+      connectSocket(accessToken);
+      set({ user: userData, accessToken, isAuthenticated: true, isLoading: false, sessionMessage: null });
+      return userData;
+    },
+
+    register: async (name, email, password) => {
+      const response = await api.post('/auth/register', { name, email, password });
+      const { accessToken, ...userData } = response.data;
+      setAuthToken(accessToken);
+      connectSocket(accessToken);
+      set({ user: userData, accessToken, isAuthenticated: true, isLoading: false, sessionMessage: null });
+      return userData;
+    },
+
+    logout: async () => {
+      await api.post('/auth/logout').catch(() => {});
       setAuthToken(null);
-      set({ user: null, isAuthenticated: false, isLoading: false });
-    }
-  }
-}));
+      disconnectSocket();
+      set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false, sessionMessage: null });
+    },
+
+    checkAuth: async () => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      try {
+        const response = await api.post('/auth/refresh', {}, { signal: ctrl.signal, timeout: 8000 });
+        const { accessToken, ...userData } = response.data;
+        setAuthToken(accessToken);
+        connectSocket(accessToken);
+        const user = userData._id ? userData : { _id: JSON.parse(atob(accessToken.split('.')[1])).id };
+        set({ user, accessToken, isAuthenticated: true, isLoading: false });
+      } catch {
+        setAuthToken(null);
+        disconnectSocket();
+        set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+  };
+});
 
 export default useAuthStore;
